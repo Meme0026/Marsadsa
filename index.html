@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4F1E9">
+<title>مُرصد | Marsad</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+<style>
+:root {
+  --bg: #F4F1E9;
+  --card: #EAE6DC;
+  --surface: #FAF8F2;
+  --ink: #30302D;
+  --cu: #81543B;
+  --soft: #B87950;
+  --muted-cu: #C99773;
+  --sage: #879B88;
+  --line: #81543B33;
+  --shadow: 0 5px 22px #30302D0D;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #202321;
+  --card: #2B2E2B;
+  --surface: #343834;
+  --ink: #EAE6DC;
+  --cu: #C99773;
+  --soft: #B87950;
+  --muted-cu: #B87950;
+  --sage: #879B88;
+  --line: #C9977333;
+  --shadow: 0 5px 22px #00000020;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.7 "IBM Plex Sans Arabic", sans-serif;
+  transition: background .2s, color .2s;
+}
+
+h1,h2,h3,h4 {
+  font-family: "Alexandria", sans-serif;
+  color: var(--cu);
+  line-height: 1.5;
+  margin: .4em 0;
+}
+
+h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.1rem; }
+
+button,input,select,textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 12px;
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+button:hover {
+  border-color: var(--soft);
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.primary,
+button.on {
+  background: var(--cu);
+  color: #F4F1E9;
+  border-color: var(--cu);
+}
+
+input,select,textarea {
+  width: 100%;
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+a {
+  color: var(--cu);
+}
+
+header {
+  min-height: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: relative;
+  z-index: 10;
+}
+
+header b {
+  font: 700 1.35rem "Alexandria", sans-serif;
+  color: var(--cu);
+  margin-inline-end: auto;
+}
+
+header small {
+  font: 400 .8rem "IBM Plex Sans Arabic", sans-serif;
+  color: var(--ink);
+  margin-inline-start: 8px;
+}
+
+header button {
+  white-space: nowrap;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 330px minmax(0,1fr);
+  height: calc(100vh - 64px);
+  min-height: 550px;
+}
+
+aside {
+  overflow-y: auto;
+  padding: 15px;
+  background: var(--card);
+  border-inline-end: 1px solid var(--line);
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: var(--card);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px;
+  margin: 9px 0;
+  box-shadow: var(--shadow);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(125px,1fr));
+  gap: 9px;
+}
+
+.grid .card b {
+  display: block;
+  color: var(--cu);
+  font: 700 1.65rem "Alexandria",sans-serif;
+  margin-top: 5px;
+}
+
+.bar {
+  height: 7px;
+  background: var(--card);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 5px 0 12px;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--soft);
+  border-radius: inherit;
+}
+
+.tag {
+  border-inline-start: 3px solid var(--sage);
+  padding-inline-start: 7px;
+}
+
+.float {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  inset-inline-start: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+
+.float > * {
+  pointer-events: auto;
+}
+
+.float button {
+  padding: 5px 9px;
+  font-size: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: auto;
+  padding: 22px;
+  background: var(--bg);
+}
+
+.home {
+  display: block;
+  height: auto;
+  min-height: calc(100vh - 64px);
+}
+
+.home aside {
+  display: none;
+}
+
+.home .stage {
+  height: auto;
+  overflow: visible;
+}
+
+.home #map {
+  position: relative;
+  height: 52vh;
+  min-height: 350px;
+}
+
+.home .page {
+  position: relative;
+  padding: 35px clamp(18px,5vw,75px);
+}
+
+.hero {
+  max-width: 850px;
+  margin-inline-start: auto;
+  padding: 25px 0 35px;
+}
+
+.hero .brand {
+  font: 700 clamp(3rem,8vw,6rem) "Alexandria",sans-serif;
+  color: var(--cu);
+}
+
+.hero p {
+  max-width: 650px;
+  font-size: 1.05rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.section {
+  max-width: 1050px;
+  margin: 35px auto;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
+  gap: 12px;
+}
+
+.feature {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.feature strong {
+  color: var(--cu);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 700px;
+}
+
+td,th {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+
+th {
+  color: var(--cu);
+  background: var(--card);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  width: 100%;
+  border-radius: 10px;
+}
+
+dialog {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--soft);
+  border-radius: 16px;
+  width: min(480px,94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: 0 15px 60px #0004;
+}
+
+dialog::backdrop {
+  background: #20232188;
+  backdrop-filter: blur(3px);
+}
+
+dialog > * {
+  margin-bottom: 10px;
+}
+
+dialog img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+dialog input,
+dialog select,
+dialog textarea {
+  width: 100%;
+  margin: 5px 0;
+}
+
+.pin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid var(--bg);
+  cursor: pointer;
+  box-shadow: 0 2px 5px #0003;
+}
+
+.pin:hover {
+  box-shadow: 0 0 0 6px #B8795055;
+}
+
+.empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--ink);
+  opacity: .7;
+}
+
+.notice {
+  padding: 11px 13px;
+  border-inline-start: 4px solid var(--soft);
+  background: var(--card);
+  border-radius: 8px;
+  font-size: .85rem;
+  margin: 12px 0;
+}
+
+.status {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 2px 9px;
+  background: var(--card);
+  font-size: .8rem;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 40px;
+  padding: 20px 0;
+  color: var(--cu);
+}
+
+.closed {
+  grid-template-columns: 1fr;
+}
+
+.closed aside {
+  display: none;
+}
+
+#map-error {
+  position: absolute;
+  z-index: 8;
+  bottom: 15px;
+  inset-inline: 12px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+@media(max-width:850px) {
+  main {
+    grid-template-columns: 270px minmax(0,1fr);
+  }
+}
+
+@media(max-width:700px) {
+  header {
+    padding: 9px;
+  }
+
+  header button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+
+  main {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100vh - 60px);
+  }
+
+  main:not(.home) aside {
+    max-height: 48vh;
+    order: 2;
+  }
+
+  .stage {
+    height: 68vh;
+    min-height: 420px;
+    order: 1;
+  }
+
+  .home .stage {
+    height: auto;
+    min-height: 0;
+  }
+
+  .page {
+    padding: 14px;
+  }
+
+  .hero .brand {
+    font-size: 3.2rem;
+  }
+
+  .float {
+    gap: 4px;
+  }
+
+  .float button {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+}
+
+@media print {
+  header,aside,#map,.float,button {
+    display: none !important;
+  }
+
+  main {
+    display: block;
+    height: auto;
+  }
+
+  .page {
+    position: static;
+    overflow: visible;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header id="head"></header>
+
+<main id="main">
+  <aside id="side"></aside>
+
+  <div class="stage">
+    <div id="map"></div>
+    <div id="over"></div>
+  </div>
+</main>
+
+<dialog id="dlg"></dialog>
+
+<script>
+const LINKEDIN_URL = "https://www.linkedin.com/in/maha-alotaibi-111b92300?utm_source=share_via&utm_content=profile&utm_medium=member_ios";
+
+/* =========================================
+   1. البيانات والإعدادات الأساسية
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+let lang = "ar";
+let view = "home";
+let tab = "dash";
+let sb = true;
+let q = "";
+let sort = "id";
+let heat = false;
+let gap = false;
+let mk = true;
+let fac = true;
+let road = true;
+let flat = false;
+let terrainEnabled = true;
+let selectedArea = 0;
+let picking = false;
+let draft = null;
+let map = null;
+let pins = [];
+let mapReady = false;
+let currentStyle = "primary";
+
+const t = (ar,en) => lang === "ar" ? ar : en;
+const n = value => value[lang === "ar" ? 0 : 1];
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+}[c]));
+
+const L = value => value.split(",").map(x => x.split("|"));
+
+const center = [44.39,24.51];
+
+const categories = L(
+"الطرق والشوارع|Roads and streets," +
+"الإنارة|Street lighting," +
+"الصحة|Healthcare," +
+"التعليم|Education," +
+"الحدائق والمساحات العامة|Parks and public spaces," +
+"المرافق العامة|Public facilities," +
+"البيئة والنظافة|Environment and cleanliness," +
+"السلامة|Safety," +
+"النقل|Transportation," +
+"أخرى|Other"
+);
+
+const icons = ["🛣️","💡","🏥","🏫","🌳","🏛️","♻️","🛡️","🚌","📌"];
+
+const statuses = L(
+"جديد|New," +
+"قيد المراجعة|Under review," +
+"قيد الدراسة|Under study," +
+"تمت المعالجة|Resolved"
+);
+
+const priorities = L("منخفضة|Low,متوسطة|Medium,عالية|High");
+
+const areas = L(
+" حي العليا|Demo Area A," +
+"حي حطين |Demo Area B," +
+"حي الريان|Demo Area C," +
+"حي طيبه |Demo Area D"
+);
+
+const areaCoordinates = [
+  [44.380,24.515],
+  [44.405,24.514],
+  [44.382,24.496],
+  [44.408,24.495]
+];
+
+const titles = L(
+"صيانة طريق متضرر|Repair a damaged road," +
+"إنارة ممشى مظلم|Light a dark walkway," +
+"توسعة عيادة الحي|Expand the local clinic," +
+"صيانة مدرسة|School maintenance," +
+"ألعاب لحديقة الحي|Play equipment for park," +
+"ترميم مركز المجتمع|Renovate community center," +
+"زيادة حاويات النفايات|More waste containers," +
+"ممر مشاة آمن|Safe pedestrian crossing," +
+"مواقف حافلات|Bus stops," +
+"تحسين تصريف المياه|Improve drainage," +
+"سفلتة شارع فرعي|Pave a side street," +
+"أعمدة إنارة إضافية|More streetlights"
+);
+
+const areaAssignments = [0,1,2,3,0,2,1,0,3,2,0,1];
+
+const needs = titles.map((title,i) => {
+  const area = areaAssignments[i];
+
+  return {
+    id:i+1,
+    title,
+    category:[0,1,2,3,4,5,6,7,8,9,0,1][i],
+    area,
+    status:i%4,
+    priority:(i*2)%3,
+    votes:8+(i*17)%43,
+    date:`2026-${String(1+i%11).padStart(2,"0")}-12`,
+    description:[
+      "وصف توضيحي لاحتياج مقترح.",
+      "Illustrative description of a suggested need."
+    ],
+    note:"",
+    done:false,
+    coordinates:[
+      areaCoordinates[area][0]+((i%3)-1)*.004,
+      areaCoordinates[area][1]+((i%4)-1.5)*.0025
+    ]
+  };
+});
+
+const titleOf = x => esc(n(x.title));
+const descriptionOf = x => esc(n(x.description));
+
+let filters = {
+  category:"",
+  area:"",
+  status:"",
+  priority:""
+};
+
+function filteredNeeds() {
+  return needs.filter(x => {
+    const matches =
+      (filters.category === "" || x.category == filters.category) &&
+      (filters.area === "" || x.area == filters.area) &&
+      (filters.status === "" || x.status == filters.status) &&
+      (filters.priority === "" || x.priority == filters.priority);
+
+    const search = (
+      titleOf(x) + " " +
+      n(areas[x.area]) + " " +
+      n(categories[x.category])
+    ).toLowerCase();
+
+    return matches && search.includes(q.toLowerCase());
+  });
+}
+
+function options(array,value,allLabel) {
+  let html = allLabel
+    ? `<option value="">${allLabel}</option>`
+    : "";
+
+  html += array.map((item,i) =>
+    `<option value="${i}" ${value !== "" && value == i ? "selected" : ""}>${n(item)}</option>`
+  ).join("");
+
+  return html;
+}
+
+/* =========================================
+   2. الإحصاءات والرسوم
+========================================= */
+
+function statistics(data) {
+  const totalVotes = data.reduce((sum,x) => sum+x.votes,0);
+
+  const priorityAreas = new Set(
+    data.filter(x => x.priority === 2 && x.status < 3)
+        .map(x => x.area)
+  ).size;
+
+  const items = [
+    [t("إجمالي الاحتياجات","Total needs"),data.length],
+    [n(statuses[0]),data.filter(x=>x.status===0).length],
+    [n(statuses[1]),data.filter(x=>x.status===1).length],
+    [n(statuses[2]),data.filter(x=>x.status===2).length],
+    [n(statuses[3]),data.filter(x=>x.status===3).length],
+    [t("المشاركات","Participation"),totalVotes],
+    [t("أحياء ذات أولوية","Priority areas"),priorityAreas]
+  ];
+
+  return `<div class="grid">
+    ${items.map(item => `
+      <div class="card">
+        ${item[0]}
+        <b>${item[1]}</b>
+      </div>
+    `).join("")}
+  </div>`;
+}
+
+function chart(title,rows) {
+  const maximum = Math.max(1,...rows.map(x=>x[1]));
+
+  return `
+    <div class="card">
+      <h3>${title}</h3>
+      ${rows.map(row => `
+        <div>${esc(row[0])} (${row[1]})</div>
+        <div class="bar">
+          <span style="width:${row[1]/maximum*100}%"></span>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function breakdown(array,key,data) {
+  return array.map((item,i) => [
+    n(item),
+    data.filter(x=>x[key]===i).length
+  ]);
+}
+
+function analytics(data) {
+  return `
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+      ${chart(t("الاحتياجات حسب الفئة","Needs by category"),breakdown(categories,"category",data))}
+      ${chart(t("الاحتياجات حسب الحالة","Needs by status"),breakdown(statuses,"status",data))}
+      ${chart(t("مقارنة الأحياء","Area comparison"),breakdown(areas,"area",data))}
+      ${chart(
+        t("الأكثر دعماً","Most supported"),
+        [...data].sort((a,b)=>b.votes-a.votes)
+          .slice(0,5)
+          .map(x=>[titleOf(x),x.votes])
+      )}
+      ${chart(
+        t("الفجوات الخدمية التوضيحية","Illustrative service gaps"),
+        breakdown(
+          areas,
+          "area",
+          data.filter(x=>x.priority===2 && x.status<3)
+        )
+      )}
+    </div>
+  `;
+}
+
+/* =========================================
+   3. عناصر الواجهة
+========================================= */
+
+function needCard(x) {
+  return `
+    <div class="card" onclick="showDetails(${x.id})"
+         tabindex="0" role="button"
+         onkeydown="if(event.key==='Enter')showDetails(${x.id})">
+      ${icons[x.category]}
+      <b>${titleOf(x)}</b>
+      <br>
+      ${n(areas[x.area])}، ${n(categories[x.category])}
+      <br>
+      <span class="tag">${n(statuses[x.status])}</span>
+      ▲ ${x.votes}
+    </div>
+  `;
+}
+
+function filterControls() {
+  return `
+    <select aria-label="Category"
+      onchange="filters.category=this.value;refresh()">
+      ${options(categories,filters.category,t("كل الفئات","All categories"))}
+    </select>
+
+    <select aria-label="Area"
+      onchange="filters.area=this.value;refresh()">
+      ${options(areas,filters.area,t("كل الأحياء","All areas"))}
+    </select>
+
+    <select aria-label="Status"
+      onchange="filters.status=this.value;refresh()">
+      ${options(statuses,filters.status,t("كل الحالات","All statuses"))}
+    </select>
+
+    <select aria-label="Priority"
+      onchange="filters.priority=this.value;refresh()">
+      ${options(priorities,filters.priority,t("كل الأولويات","All priorities"))}
+    </select>
+  `;
+}
+
+function projectOwner() {
+  return `
+    <div class="card">
+      <h3>${t("عن صاحبة المشروع","About the project owner")}</h3>
+      <b>${t("مها العتيبي","Maha Al-Otaibi")}</b>
+      <p>
+        ${t(
+          "مرصد احتياجات المحافظات: تصور رقمي يستكشف احتياجات المجتمع المحلي ويدعم فهم أولويات التنمية.",
+          "Marsad, Governorate Needs Observatory: a digital concept exploring local community needs and supporting a clearer understanding of development priorities."
+        )}
+      </p>
+      <a href="${LINKEDIN_URL}"
+         target="_blank"
+         rel="https://www.linkedin.com/in/maha-alotaibi-111b92300?utm_source=share_via&utm_content=profile&utm_medium=member_ios">
+         LinkedIn
+      </a>
+    </div>
+  `;
+}
+
+function disclaimer() {
+  return `
+    <div class="notice">
+      ${t(
+        "جميع البيانات والأحياء والمواقع المعروضة تجريبية وتوضيحية، وليست بيانات حكومية رسمية.",
+        "All displayed data, areas and locations are illustrative and are not official government data."
+      )}
+    </div>
+  `;
+}
+
+function button(action,label,active=false) {
+  return `
+    <button class="${active?"on":""}" onclick="${action}">
+      ${label}
+    </button>
+  `;
+}
+
+/* =========================================
+   4. التنقل واللغة والثيم
+========================================= */
+
+function switchLanguage() {
+  lang = lang === "ar" ? "en" : "ar";
+  render();
+}
+
+function navigate(destination) {
+  view = destination;
+  tab = "dash";
+  filters = {category:"",area:"",status:"",priority:""};
+  q = "";
+  picking = false;
+  render();
+}
+
+function toggleSidebar() {
+  sb = !sb;
+  render();
+}
+
+function toggleTheme() {
+  const root = document.documentElement;
+
+  root.dataset.theme =
+    root.dataset.theme === "dark" ? "" : "dark";
+
+  try {
+    localStorage.setItem("marsad-theme",root.dataset.theme);
+  } catch(e) {}
+
+  updateMapColors();
+  render();
+}
+
+function refresh() {
+  render();
+}
+
+/* =========================================
+   5. إنشاء الواجهات
+========================================= */
+
+function render() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+
+  const head = $("head");
+  const side = $("side");
+  const main = $("main");
+  const over = $("over");
+
+  const data = filteredNeeds();
+
+  head.innerHTML = `
+    <b>
+      مُرصد
+      <small>${view==="home"?"":t("الدوادمي","Al-Dawadmi")}</small>
+    </b>
+
+    ${button("navigate('home')",t("الرئيسية","Home"),view==="home")}
+    ${button("navigate('cit')",t("المواطن","Citizen"),view==="cit")}
+    ${button("navigate('gov')",t("الجهة الحكومية","Government"),view==="gov")}
+
+    ${view==="cit" ? `
+      <input
+        type="search"
+        style="width:180px"
+        placeholder="${t("ابحث عن احتياج","Search needs")}"
+        value="${esc(q)}"
+        oninput="q=this.value;refresh()"
+      >
+      ${button("startAdding()",t("أضف احتياجاً","Add a need"))}
+    ` : ""}
+
+    ${view!=="home" ? button("toggleSidebar()","☰") : ""}
+
+    ${button("switchLanguage()",lang==="ar"?"English":"العربية")}
+    ${button("toggleTheme()",document.documentElement.dataset.theme==="dark"?"☀":"◐")}
+  `;
+
+  main.className =
+    view==="home" ? "home" : sb ? "" : "closed";
+
+  let sidebar = "";
+  let overlay = "";
+
+  if(view==="home") {
+    overlay = `
+      <div class="page">
+        <section class="hero">
+          <div class="brand">مُرصد</div>
+
+          <h2>${t("من الاحتياج إلى الأولوية","From Needs to Priorities")}</h2>
+
+          <p>
+            ${t(
+              "منصة تصورية لاستكشاف احتياجات المحافظات، وتنظيمها جغرافياً، وتحليلها لدعم فهم الأولويات التنموية.",
+              "A digital concept for exploring governorate needs, organizing them geographically and analyzing development priorities."
+            )}
+          </p>
+
+          <div class="hero-actions">
+            <button class="primary" onclick="navigate('cit')">
+              ${t("استكشف واجهة المواطن","Explore Citizen Interface")}
+            </button>
+
+            <button onclick="navigate('gov')">
+              ${t("استكشف الواجهة الحكومية","Explore Government Interface")}
+            </button>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>${t("كيف يعمل مُرصد؟","How Marsad Works")}</h2>
+
+          <div class="feature-grid">
+            <div class="feature">
+              <strong>01 — ${t("رصد الاحتياج","Identify needs")}</strong>
+              <p>${t("يحدد السكان الاحتياجات المحلية على الخريطة.","Residents identify local needs on the map.")}</p>
+            </div>
+
+            <div class="feature">
+              <strong>02 — ${t("تنظيم البيانات","Organize data")}</strong>
+              <p>${t("تُصنف الاحتياجات حسب الموقع والنوع والحالة.","Needs are organized by location, category and status.")}</p>
+            </div>
+
+            <div class="feature">
+              <strong>03 — ${t("تحليل الأولويات","Analyze priorities")}</strong>
+              <p>${t("تُعرض المؤشرات والأنماط الجغرافية للمساعدة في فهم الاحتياجات.","Indicators and geographic patterns help explain local needs.")}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>${t("القيمة التي يقدمها مُرصد","The Value of Marsad")}</h2>
+          <p>
+            ${t(
+              "تصور جغرافي، مشاركة مجتمعية، تحليل مكاني، ورؤى على مستوى الأحياء لدعم فهم الأولويات.",
+              "Geographic visualization, community participation, spatial analysis and neighborhood-level insights."
+            )}
+          </p>
+        </section>
+
+        ${projectOwner()}
+        ${disclaimer()}
+
+        <footer>
+          Marsad — Governorate Needs Observatory
+        </footer>
+      </div>
+    `;
+  }
+
+  if(view==="cit") {
+    sidebar = `
+      ${statistics(needs)}
+
+      <h3>${t("تصفية الاحتياجات","Filter needs")}</h3>
+      ${filterControls()}
+
+      <h3>${t("الفئات","Categories")}</h3>
+
+      <div>
+        ${categories.map((category,i)=>
+          button(
+            `filters.category=filters.category==='${i}'?'':'${i}';refresh()`,
+            icons[i]+" "+n(category),
+            filters.category==i
+          )
+        ).join("")}
+      </div>
+
+      <h3>${t("أحدث الاحتياجات","Recent needs")}</h3>
+
+      ${
+        [...data].reverse().map(needCard).join("") ||
+        `<div class="empty">${t("لا توجد نتائج مطابقة.","No matching results.")}</div>`
+      }
+
+      ${projectOwner()}
+      ${disclaimer()}
+    `;
+  }
+
+  if(view==="gov") {
+    const sections = [
+      ["dash",t("نظرة عامة","Overview")],
+      ["map",t("الخريطة التحليلية","Analytical map")],
+      ["manage",t("إدارة الاحتياجات","Needs management")],
+      ["area",t("تحليل الأحياء","Area analysis")],
+      ["rep",t("التقارير","Reports")]
+    ];
+
+    sidebar = `
+      ${sections.map(([key,label])=>
+        button(`tab='${key}';render()`,label,tab===key)
+      ).join("")}
+
+      <h3>${t("التصفية","Filters")}</h3>
+      ${filterControls()}
+
+      ${tab==="dash" ? statistics(data)+analytics(data) : ""}
+
+      ${tab==="map" ? `
+        <h3>${t("طبقات الخريطة","Map layers")}</h3>
+        <p>${t("استخدم أدوات الخريطة لتغيير الطبقات.","Use map controls to change layers.")}</p>
+      ` : ""}
+
+      ${tab==="area" ? `
+        <h3>${t("اختر الحي","Select area")}</h3>
+        <select onchange="selectedArea=+this.value;render();flyToArea(selectedArea)">
+          ${options(areas,selectedArea)}
+        </select>
+      ` : ""}
+
+      ${disclaimer()}
+    `;
+
+    if(tab==="manage") {
+      const sorted = [...data].sort((a,b) => {
+        if(sort==="title") return titleOf(a).localeCompare(titleOf(b));
+        if(sort==="date") return a.date.localeCompare(b.date);
+        return a[sort]-b[sort];
+      });
+
+      overlay = `
+        <div class="page">
+          <h2>${t("إدارة الاحتياجات","Needs Management")}</h2>
+
+          <input
+            placeholder="${t("بحث في الاحتياجات","Search needs")}"
+            value="${esc(q)}"
+            oninput="q=this.value;render()"
+          >
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>${t("الرقم","ID")}</th>
+                  <th>${t("العنوان","Title")}</th>
+                  <th>${t("الحي","Area")}</th>
+                  <th>${t("الفئة","Category")}</th>
+                  <th>${t("التاريخ","Date")}</th>
+                  <th>${t("الدعم","Support")}</th>
+                  <th>${t("الحالة","Status")}</th>
+                  <th>${t("الأولوية","Priority")}</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${sorted.map(x=>`
+                  <tr>
+                    <td>${x.id}</td>
+
+                    <td>
+                      <button onclick="showDetails(${x.id})">
+                        ${titleOf(x)}
+                      </button>
+                    </td>
+
+                    <td>${n(areas[x.area])}</td>
+                    <td>${n(categories[x.category])}</td>
+                    <td>${x.date}</td>
+                    <td>${x.votes}</td>
+
+                    <td>
+                      <select onchange="changeStatus(${x.id},this.value)">
+                        ${options(statuses,x.status)}
+                      </select>
+                    </td>
+
+                    <td>${n(priorities[x.priority])}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    if(tab==="map") {
+      overlay = `
+        <div class="page">
+          <h2>${t("الخريطة التحليلية","Analytical Map")}</h2>
+          <p>${t("استكشف توزيع الاحتياجات والفجوات الخدمية على الخريطة.","Explore needs and illustrative service gaps on the map.")}</p>
+          ${statistics(data)}
+          ${analytics(data)}
+          ${disclaimer()}
+        </div>
+      `;
+    }
+
+    if(tab==="area") {
+      const areaNeeds = needs.filter(x=>x.area===selectedArea);
+
+      overlay = `
+        <div class="page">
+          <h2>${n(areas[selectedArea])}</h2>
+
+          <p>
+            ${t(
+              "حي افتراضي للعرض التجريبي دون حدود إدارية رسمية.",
+              "A fictional demonstration area without official administrative boundaries."
+            )}
+          </p>
+
+          <button onclick="flyToArea(${selectedArea})">
+            ${t("عرض على الخريطة","Show on map")}
+          </button>
+
+          ${statistics(areaNeeds)}
+          ${analytics(areaNeeds)}
+
+          ${areaNeeds.map(needCard).join("")}
+          ${disclaimer()}
+        </div>
+      `;
+    }
+
+    if(tab==="rep") {
+      overlay = `
+        <div class="page">
+          <button class="primary" onclick="window.print()">
+            ${t("طباعة أو حفظ PDF","Print or save PDF")}
+          </button>
+
+          <h2>${t("تقرير احتياجات المحافظة","Governorate Needs Report")}</h2>
+
+          ${statistics(data)}
+          ${analytics(data)}
+          ${disclaimer()}
+        </div>
+      `;
+    }
+  }
+
+  $("side").innerHTML = sidebar;
+
+  $("over").innerHTML = overlay || (
+    view==="home" ? "" : `
+      <div class="float">
+        ${button("resetMap()",t("إعادة ضبط الخريطة","Reset map"))}
+        ${button("toggleHeat()",t("الكثافة","Density"),heat)}
+        ${button("toggleGaps()",t("فجوات الخدمة","Service gaps"),gap)}
+        ${button("toggleTerrain()",t("التضاريس","Terrain"),terrainEnabled)}
+        ${button("rotateMap()",t("تدوير","Rotate"))}
+        ${button("tiltMap()",t("إمالة","Tilt"))}
+        ${button("toggleFlat()",flat?"3D":"2D",flat)}
+        ${button("toggleMarkers()",t("الاحتياجات","Needs"),mk)}
+        ${button("toggleFacilities()",t("المرافق","Facilities"),fac)}
+        ${button("toggleRoads()",t("الطرق","Roads"),road)}
+
+        ${picking ? `
+          <div class="card">
+            ${t("اضغطي على الخريطة لتحديد موقع الاحتياج.","Click the map to select the need location.")}
+          </div>
+        ` : ""}
+      </div>
+    `
+  );
+
+  if(map && mapReady) {
+    requestAnimationFrame(()=>{
+      map.resize();
+      refreshMarkers();
+      refreshLayers();
+    });
+  }
+}
+
+/* =========================================
+   6. إدارة الاحتياجات
+========================================= */
+
+function changeStatus(id,value) {
+  const item = needs.find(x=>x.id===id);
+  if(!item) return;
+
+  item.status = Number(value);
+  render();
+}
+
+function showDetails(id) {
+  const item = needs.find(x=>x.id===id);
+  if(!item) return;
+
+  const dialog = $("dlg");
+
+  dialog.innerHTML = `
+    <h2>${titleOf(item)}</h2>
+
+    <p>${descriptionOf(item)}</p>
+
+    ${item.image ? `<img src="${item.image}" alt="Need image">` : ""}
+
+    <div class="card">
+      ${n(categories[item.category])}<br>
+      ${n(areas[item.area])}<br>
+      ${item.coordinates[1].toFixed(5)}, ${item.coordinates[0].toFixed(5)}
+      <br>
+      ${t("تاريخ الإضافة","Date")}: ${item.date}
+      <br>
+      ${t("المشاركات","Support")}: ${item.votes}
+      <br>
+      <span class="status">${n(statuses[item.status])}</span>
+    </div>
+
+    ${view==="gov" ? `
+      <label>${t("تحديث الحالة","Update status")}</label>
+      <select onchange="changeStatus(${item.id},this.value);showDetails(${item.id})">
+        ${options(statuses,item.status)}
+      </select>
+
+      <label>${t("ملاحظة داخلية","Internal note")}</label>
+      <textarea onchange="needs.find(x=>x.id===${item.id}).note=this.value">${esc(item.note)}</textarea>
+    ` : `
+      <button
+        class="primary"
+        ${item.done?"disabled":""}
+        onclick="supportNeed(${item.id})"
+      >
+        ${item.done?t("تم تسجيل دعمك","Already supported"):t("أؤيد هذا الاحتياج","Support this need")}
+      </button>
+    `}
+
+    <button onclick="closeDialog()">${t("إغلاق","Close")}</button>
+  `;
+
+  if(!dialog.open) dialog.showModal();
+}
+
+function supportNeed(id) {
+  const item = needs.find(x=>x.id===id);
+  if(!item || item.done) return;
+
+  item.votes++;
+  item.done = true;
+
+  render();
+  showDetails(id);
+}
+
+function closeDialog() {
+  $("dlg").close();
+}
+
+function startAdding() {
+  if(!map || !mapReady) {
+    alert(t("الخريطة لم تكتمل بعد. حاولي مجدداً.","The map is not ready yet. Please try again."));
+    return;
+  }
+
+  draft = {
+    title:"",
+    description:"",
+    category:0,
+    coordinates:null,
+    area:0,
+    image:null
+  };
+
+  picking = true;
+  render();
+}
+
+function showNeedForm() {
+  picking = false;
+  render();
+
+  const dialog = $("dlg");
+
+  dialog.innerHTML = `
+    <h3>${t("بيانات الاحتياج","Need information")}</h3>
+
+    <p>${n(areas[draft.area])}</p>
+
+    <input
+      id="need-title"
+      placeholder="${t("عنوان الاحتياج","Need title")}"
+    >
+
+    <select id="need-category">
+      ${options(categories,0)}
+    </select>
+
+    <textarea
+      id="need-description"
+      placeholder="${t("اكتبي وصف الاحتياج","Describe the need")}"
+    ></textarea>
+
+    <label>${t("صورة اختيارية","Optional image")}</label>
+    <input
+      id="need-image"
+      type="file"
+      accept="image/*"
+      onchange="previewImage(this)"
+    >
+
+    <button class="primary" onclick="reviewNeed()">
+      ${t("مراجعة وإرسال","Review")}
+    </button>
+
+    <button onclick="returnToMapSelection()">
+      ${t("تعديل الموقع","Change location")}
+    </button>
+
+    <button onclick="closeDialog()">
+      ${t("إغلاق","Close")}
+    </button>
+  `;
+
+  dialog.showModal();
+}
+
+function previewImage(input) {
+  const file = input.files && input.files[0];
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")) {
+    alert(t("اختاري صورة صالحة.","Choose a valid image."));
+    return;
+  }
+
+  if(file.size > 4*1024*1024) {
+    alert(t("حجم الصورة يجب ألا يتجاوز 4 ميجابايت.","Image must be smaller than 4 MB."));
+    input.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    draft.image = reader.result;
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function returnToMapSelection() {
+  $("dlg").close();
+  picking = true;
+  render();
+}
+
+function reviewNeed() {
+  const title = $("need-title").value.trim();
+  const description = $("need-description").value.trim();
+  const category = Number($("need-category").value);
+
+  if(!title || !description) {
+    alert(t("أدخلي العنوان والوصف أولاً.","Enter a title and description first."));
+    return;
+  }
+
+  draft.title = [title,title];
+  draft.description = [description,description];
+  draft.category = category;
+
+  const dialog = $("dlg");
+
+  dialog.innerHTML = `
+    <h3>${t("مراجعة الاحتياج","Review need")}</h3>
+
+    <div class="card">
+      <b>${esc(title)}</b>
+      <p>${esc(description)}</p>
+      ${n(categories[category])}
+      <br>
+      ${n(areas[draft.area])}
+      <br>
+      ${draft.coordinates[1].toFixed(5)}, ${draft.coordinates[0].toFixed(5)}
+      ${draft.image?`<img src="${draft.image}" alt="">`:""}
+    </div>
+
+    <button class="primary" onclick="submitNeed()">
+      ${t("تأكيد الإرسال","Confirm submission")}
+    </button>
+
+    <button onclick="showNeedForm()">
+      ${t("تعديل البيانات","Edit details")}
+    </button>
+  `;
+}
+
+function submitNeed() {
+  if(!draft || !draft.coordinates) return;
+
+  const newNeed = {
+    id:Math.max(0,...needs.map(x=>x.id))+1,
+    title:draft.title,
+    description:draft.description,
+    category:draft.category,
+    area:draft.area,
+    status:0,
+    priority:1,
+    votes:0,
+    date:new Date().toISOString().slice(0,10),
+    coordinates:draft.coordinates,
+    note:"",
+    done:false,
+    image:draft.image
+  };
+
+  needs.push(newNeed);
+
+  if(draft.marker) {
+    draft.marker.remove();
+  }
+
+  draft = null;
+  picking = false;
+
+  filters = {category:"",area:"",status:"",priority:""};
+  q = "";
+
+  $("dlg").close();
+
+  render();
+  showDetails(newNeed.id);
+}
+
+/* =========================================
+   7. وظائف الخريطة
+========================================= */
+
+const primaryStyle = "https://tiles.openfreemap.org/styles/liberty";
+
+const backupStyle = {
+  version:8,
+  sources:{
+    basemap:{
+      type:"raster",
+      tiles:[
+        "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"
+      ],
+      tileSize:256,
+      attribution:"© OpenStreetMap contributors © CARTO"
+    }
+  },
+  layers:[
+    {
+      id:"basemap",
+      type:"raster",
+      source:"basemap"
+    }
+  ]
+};
+
+function reportMapError(message) {
+  let box = $("map-error");
+
+  if(!box) {
+    box = document.createElement("div");
+    box.id = "map-error";
+    $("map").parentNode.appendChild(box);
+  }
+
+  box.textContent = "Map: " + message;
+}
+
+function hideMapError() {
+  const box = $("map-error");
+  if(box) box.remove();
+}
+
+function refreshMarkers() {
+  if(!map || !mapReady) return;
+
+  pins.forEach(pin=>pin.remove());
+  pins = [];
+
+  if(!mk) return;
+
+  filteredNeeds().forEach(item=>{
+    const element = document.createElement("div");
+
+    element.className = "pin";
+
+    element.style.background = [
+      "#B87950",
+      "#81543B",
+      "#C99773",
+      "#879B88"
+    ][item.status];
+
+    element.setAttribute("role","button");
+    element.setAttribute("aria-label",n(item.title));
+    element.tabIndex = 0;
+
+    const popup = new maplibregl.Popup({
+      closeButton:false,
+      offset:15
+    }).setHTML(`
+      <div style="color:#30302D;direction:auto">
+        <b>${titleOf(item)}</b>
+        <br>
+        ${n(statuses[item.status])}
+      </div>
+    `);
+
+    const marker = new maplibregl.Marker({
+      element,
+      anchor:"bottom"
+    })
+    .setLngLat(item.coordinates)
+    .addTo(map);
+
+    element.addEventListener("mouseenter",()=>{
+      popup.setLngLat(item.coordinates).addTo(map);
+    });
+
+    element.addEventListener("mouseleave",()=>{
+      popup.remove();
+    });
+
+    element.addEventListener("click",event=>{
+      event.stopPropagation();
+      if(!picking) showDetails(item.id);
+    });
+
+    element.addEventListener("keydown",event=>{
+      if(event.key==="Enter" || event.key===" ") {
+        event.preventDefault();
+        if(!picking) showDetails(item.id);
+      }
+    });
+
+    pins.push(marker);
+  });
+}
+
+function refreshLayers() {
+  if(!map || !mapReady) return;
+
+  if(map.getLayer("need-density")) {
+    map.setLayoutProperty(
+      "need-density",
+      "visibility",
+      heat ? "visible" : "none"
+    );
+  }
+
+  if(map.getLayer("need-gaps")) {
+    map.setLayoutProperty(
+      "need-gaps",
+      "visibility",
+      gap ? "visible" : "none"
+    );
+  }
+
+  if(map.getLayer("facilities")) {
+    map.setLayoutProperty(
+      "facilities",
+      "visibility",
+      fac ? "visible" : "none"
+    );
+  }
+}
+
+function updateMapColors() {
+  if(!map || !mapReady) return;
+
+  const dark =
+    document.documentElement.dataset.theme === "dark";
+
+  const background = dark ? "#202321" : "#F4F1E9";
+  const land = dark ? "#2B2E2B" : "#EAE6DC";
+  const roadColor = dark ? "#66594D" : "#D3C6B4";
+  const water = dark ? "#3A4340" : "#C9D2C6";
+
+  try {
+    const style = map.getStyle();
+
+    style.layers.forEach(layer=>{
+      if(!map.getLayer(layer.id)) return;
+
+      if(layer.type==="background") {
+        map.setPaintProperty(layer.id,"background-color",background);
+      }
+
+      if(layer.type==="fill" && layer["source-layer"]!=="building") {
+        try {
+          map.setPaintProperty(
+            layer.id,
+            "fill-color",
+            layer["source-layer"]==="water" ? water : land
+          );
+        } catch(e) {}
+      }
+
+      if(layer.type==="line") {
+        try {
+          map.setPaintProperty(layer.id,"line-color",roadColor);
+        } catch(e) {}
+      }
+    });
+
+    if(map.getLayer("buildings-3d")) {
+      map.setPaintProperty(
+        "buildings-3d",
+        "fill-extrusion-color",
+        dark ? "#6B5A4C" : "#D6C3AB"
+      );
+    }
+  } catch(error) {
+    console.warn("Map color update:",error);
+  }
+}
+
+function addMapLayers() {
+  if(!map || !map.isStyleLoaded()) return;
+
+  if(!map.getSource("needs-source")) {
+    map.addSource("needs-source",{
+      type:"geojson",
+      data:{
+        type:"FeatureCollection",
+        features:[]
+      }
+    });
+  }
+
+  const source = map.getSource("openmaptiles");
+
+  if(source) {
+    const styleLayers = map.getStyle().layers || [];
+
+    const buildingLayer = styleLayers.some(
+      layer=>layer["source-layer"]==="building"
+    );
+
+    if(buildingLayer && !map.getLayer("buildings-3d")) {
+      map.addLayer({
+        id:"buildings-3d",
+        type:"fill-extrusion",
+        source:"openmaptiles",
+        "source-layer":"building",
+        minzoom:14,
+        paint:{
+          "fill-extrusion-color":"#D6C3AB",
+          "fill-extrusion-height":[
+            "coalesce",
+            ["get","render_height"],
+            ["get","height"],
+            0
+          ],
+          "fill-extrusion-base":[
+            "coalesce",
+            ["get","render_min_height"],
+            0
+          ],
+          "fill-extrusion-opacity":0.85
+        }
+      });
+    }
+
+    const poiLayer = styleLayers.some(
+      layer=>layer["source-layer"]==="poi"
+    );
+
+    if(poiLayer && !map.getLayer("facilities")) {
+      map.addLayer({
+        id:"facilities",
+        type:"circle",
+        source:"openmaptiles",
+        "source-layer":"poi",
+        filter:[
+          "match",
+          ["get","class"],
+          ["school","college","hospital","park","library","town_hall","police","bus"],
+          true,
+          false
+        ],
+        paint:{
+          "circle-radius":5,
+          "circle-color":"#879B88",
+          "circle-stroke-color":"#F4F1E9",
+          "circle-stroke-width":1.5
+        }
+      });
+    }
+  }
+
+  if(!map.getLayer("need-density")) {
+    map.addLayer({
+      id:"need-density",
+      type:"heatmap",
+      source:"needs-source",
+      paint:{
+        "heatmap-radius":45,
+        "heatmap-opacity":0.65
+      },
+      layout:{
+        visibility:"none"
+      }
+    });
+  }
+
+  if(!map.getLayer("need-gaps")) {
+    map.addLayer({
+      id:"need-gaps",
+      type:"circle",
+      source:"needs-source",
+      filter:["==",["get","priority"],2],
+      paint:{
+        "circle-radius":28,
+        "circle-color":"#B87950",
+        "circle-opacity":0.25,
+        "circle-stroke-color":"#81543B",
+        "circle-stroke-width":1
+      },
+      layout:{
+        visibility:"none"
+      }
+    });
+  }
+
+  if(map.getSource("needs-source")) {
+    refreshLayers();
+  }
+
+  updateMapColors();
+}
+
+function updateGeoJSON() {
+  if(!map || !map.getSource("needs-source")) return;
+
+  const features = filteredNeeds().map(item=>({
+    type:"Feature",
+    properties:{
+      priority:item.priority,
+      status:item.status,
+      id:item.id
+    },
+    geometry:{
+      type:"Point",
+      coordinates:item.coordinates
+    }
+  }));
+
+  map.getSource("needs-source").setData({
+    type:"FeatureCollection",
+    features
+  });
+
+  refreshLayers();
+}
+
+function refreshLayers() {
+  if(!map || !map.getSource("needs-source")) return;
+
+  updateGeoJSON();
+
+  if(map.getLayer("need-density")) {
+    map.setLayoutProperty(
+      "need-density",
+      "visibility",
+      heat ? "visible" : "none"
+    );
+  }
+
+  if(map.getLayer("need-gaps")) {
+    map.setLayoutProperty(
+      "need-gaps",
+      "visibility",
+      gap ? "visible" : "none"
+    );
+  }
+
+  if(map.getLayer("facilities")) {
+    map.setLayoutProperty(
+      "facilities",
+      "visibility",
+      fac ? "visible" : "none"
+    );
+  }
+}
+
+/* =========================================
+   8. أدوات التحكم بالخريطة
+========================================= */
+
+function resetMap() {
+  if(!map) return;
+
+  map.flyTo({
+    center:center,
+    zoom:13,
+    pitch:flat?0:55,
+    bearing:-15,
+    essential:true
+  });
+}
+
+function flyToArea(index) {
+  if(!map || !areaCoordinates[index]) return;
+
+  map.flyTo({
+    center:areaCoordinates[index],
+    zoom:15,
+    pitch:flat?0:55,
+    duration:1200
+  });
+}
+
+function rotateMap() {
+  if(!map) return;
+
+  map.easeTo({
+    bearing:map.getBearing()+30,
+    duration:600
+  });
+}
+
+function tiltMap() {
+  if(!map) return;
+
+  const pitch = map.getPitch();
+
+  map.easeTo({
+    pitch:pitch>=65?35:pitch+15,
+    duration:600
+  });
+}
+
+function toggleHeat() {
+  heat = !heat;
+  refreshLayers();
+  render();
+}
+
+function toggleGaps() {
+  gap = !gap;
+  refreshLayers();
+  render();
+}
+
+function toggleMarkers() {
+  mk = !mk;
+  refreshMarkers();
+  render();
+}
+
+function toggleFacilities() {
+  fac = !fac;
+  refreshLayers();
+  render();
+}
+
+function toggleRoads() {
+  road = !road;
+  updateRoadVisibility();
+  render();
+}
+
+function updateRoadVisibility() {
+  if(!map || !mapReady) return;
+
+  const style = map.getStyle();
+
+  style.layers.forEach(layer=>{
+    const sourceLayer = layer["source-layer"] || "";
+
+    if(sourceLayer.startsWith("transportation")) {
+      try {
+        map.setLayoutProperty(
+          layer.id,
+          "visibility",
+          road?"visible":"none"
+        );
+      } catch(e) {}
+    }
+  });
+}
+
+function toggleFlat() {
+  if(!map) return;
+
+  flat = !flat;
+
+  if(flat) {
+    map.setTerrain(null);
+    map.easeTo({pitch:0});
+  } else {
+    enableTerrain();
+    map.easeTo({pitch:55});
+  }
+
+  render();
+}
+
+function enableTerrain() {
+  if(!map || currentStyle!=="primary") return;
+
+  try {
+    if(!map.getSource("elevation-source")) {
+      map.addSource("elevation-source",{
+        type:"raster-dem",
+        tiles:[
+          "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+        ],
+        tileSize:256,
+        encoding:"terrarium",
+        maxzoom:14
+      });
+    }
+
+    if(terrainEnabled && !flat) {
+      map.setTerrain({
+        source:"elevation-source",
+        exaggeration:1.4
+      });
+    } else {
+      map.setTerrain(null);
+    }
+  } catch(error) {
+    console.warn("Terrain unavailable:",error);
+  }
+}
+
+function toggleTerrain() {
+  terrainEnabled = !terrainEnabled;
+  enableTerrain();
+  render();
+}
+
+/* =========================================
+   9. إنشاء الخريطة ومعالجة الأخطاء
+========================================= */
+
+function initializeMap() {
+  if(!window.maplibregl) {
+    reportMapError(
+      "MapLibre could not load. Check your internet connection."
+    );
+    return;
+  }
+
+  try {
+    map = new maplibregl.Map({
+      container:"map",
+      style:primaryStyle,
+      center:center,
+      zoom:13,
+      pitch:55,
+      bearing:-15,
+      maxPitch:75,
+      minZoom:5,
+      maxZoom:19,
+      attributionControl:true
+    });
+
+    map.addControl(
+      new maplibregl.NavigationControl({
+        visualizePitch:true
+      }),
+      "bottom-right"
+    );
+
+    map.addControl(
+      new maplibregl.FullscreenControl(),
+      "bottom-right"
+    );
+
+    map.on("load",()=>{
+      mapReady = true;
+      currentStyle = "primary";
+
+      hideMapError();
+
+      addMapLayers();
+      refreshMarkers();
+      updateRoadVisibility();
+
+      enableTerrain();
+      render();
+
+      map.resize();
+    });
+
+    map.on("error",event=>{
+      const message =
+        event.error && event.error.message
+          ? event.error.message
+          : "Unknown map error";
+
+      console.warn("MapLibre:",message);
+
+      if(!mapReady && currentStyle==="primary") {
+        reportMapError(
+          "Primary map style is loading. Trying backup if unavailable."
+        );
+      }
+    });
+
+    map.on("click",event=>{
+      if(!picking || !draft) return;
+
+      const coordinates = [
+        event.lngLat.lng,
+        event.lngLat.lat
+      ];
+
+      const distance = index =>
+        Math.hypot(
+          areaCoordinates[index][0]-coordinates[0],
+          areaCoordinates[index][1]-coordinates[1]
+        );
+
+      const nearestArea = [0,1,2,3].sort(
+        (a,b)=>distance(a)-distance(b)
+      )[0];
+
+      draft.coordinates = coordinates;
+      draft.area = nearestArea;
+
+      if(draft.marker) draft.marker.remove();
+
+      draft.marker = new maplibregl.Marker({
+        color:"#B87950",
+        draggable:true
+      })
+      .setLngLat(coordinates)
+      .addTo(map);
+
+      draft.marker.on("dragend",()=>{
+        draft.coordinates = draft.marker.getLngLat().toArray();
+      });
+
+      showNeedForm();
+    });
+
+    map.on("style.load",()=>{
+      if(currentStyle==="primary") {
+        addMapLayers();
+      }
+    });
+
+    const observer = new ResizeObserver(()=>{
+      if(map) map.resize();
+    });
+
+    observer.observe($("map"));
+
+    setTimeout(()=>{
+      if(!mapReady && currentStyle==="primary") {
+        switchToBackup();
+      }
+    },12000);
+
+  } catch(error) {
+    reportMapError(error.message);
+  }
+}
+
+function switchToBackup() {
+  if(!map || currentStyle==="backup") return;
+
+  currentStyle = "backup";
+  mapReady = false;
+
+  reportMapError(
+    "Using backup map style. 3D buildings and terrain may be unavailable."
+  );
+
+  try {
+    map.setTerrain(null);
+
+    map.setStyle(backupStyle);
+
+    map.once("style.load",()=>{
+      mapReady = true;
+      currentStyle = "backup";
+
+      hideMapError();
+
+      addMapLayers();
+      refreshMarkers();
+      render();
+      map.resize();
+    });
+
+  } catch(error) {
+    reportMapError(error.message);
+  }
+}
+
+/* =========================================
+   10. تشغيل المشروع
+========================================= */
+
+try {
+  const savedTheme = localStorage.getItem("marsad-theme");
+
+  if(savedTheme) {
+    document.documentElement.dataset.theme = savedTheme;
+  }
+} catch(error) {}
+
+render();
+initializeMap();
+
+</script>
+</body>
+</html>
